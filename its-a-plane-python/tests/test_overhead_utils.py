@@ -33,6 +33,7 @@ os.environ.setdefault("ZONE_BR_LAT", "51.440")
 os.environ.setdefault("ZONE_BR_LON", "-0.030")
 os.environ.setdefault("HOME_LAT", "51.5080")
 os.environ.setdefault("HOME_LON", "-0.1280")
+os.environ.setdefault("DISTANCE_UNITS", "imperial")
 os.environ.setdefault("PLANE_TRACKER_DATA_DIR", tempfile.mkdtemp())
 
 
