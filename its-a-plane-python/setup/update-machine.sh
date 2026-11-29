@@ -49,7 +49,19 @@ fi
 git -C "$REPO" reset -q || true   # unstage leftovers so stash sees a clean index
 
 git -C "$REPO" stash -q || true
-git -C "$REPO" pull --ff-only
+git -C "$REPO" fetch
+BRANCH=$(git -C "$REPO" rev-parse --abbrev-ref HEAD)
+[ "$BRANCH" = "HEAD" ] && BRANCH=main   # detached HEAD: track main
+UPSTREAM="origin/$BRANCH"
+if git -C "$REPO" merge-base --is-ancestor HEAD "$UPSTREAM" 2>/dev/null; then
+    git -C "$REPO" merge --ff-only "$UPSTREAM"
+else
+    # Upstream history was rewritten (force-push, e.g. the 2026-11 author-email
+    # scrub). These machines never carry local commits — local changes live in
+    # the stash — so adopting the rewritten history wholesale is safe.
+    echo "History diverged from $UPSTREAM (upstream rewrite) — resetting to it"
+    git -C "$REPO" reset --hard "$UPSTREAM"
+fi
 if ! git -C "$REPO" stash pop -q 2>/dev/null; then
     # Pop conflicts happen when a stashed file stopped being tracked upstream.
     # Resolve by dropping the conflicting index entries (worktree kept) and
