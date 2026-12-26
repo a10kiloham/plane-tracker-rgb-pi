@@ -675,8 +675,9 @@ def should_ignore_unknown(origin, destination, settings):
 def load_tracked_callsign():
     """Read tracked flight data from tracked_flight.json.
 
-    Returns (callsign, scheduled_departure, cached_route) tuple.
-    Concept: cached_route and scheduled_departure from c0wsaysmoo/plane-tracker-rgb-pi.
+    Returns (callsign, scheduled_departure, cached_route, airborne) tuple.
+    Concept: cached_route/scheduled_departure/airborne from
+    c0wsaysmoo/plane-tracker-rgb-pi.
     """
     try:
         with open(TRACKED_FILE, "r", encoding="utf-8") as f:
@@ -684,9 +685,10 @@ def load_tracked_callsign():
         cs = data.get("callsign", "").strip().upper()
         dep = data.get("scheduled_departure")   # Unix timestamp or None
         route = data.get("cached_route")         # dict saved at search time, or None
-        return cs, dep, route
+        airborne = bool(data.get("airborne"))    # flight was live when saved
+        return cs, dep, route, airborne
     except (FileNotFoundError, json.JSONDecodeError, PermissionError, OSError):
-        return "", None, None
+        return "", None, None, False
 
 
 # Logging Closest Flights
@@ -1209,7 +1211,9 @@ class Overhead:
                             logger.warning(f"Failed to get details for {f.callsign}: {e}")
 
             # --- STEP 2: Tracked flight (always check; display shows it when clock is up) ---
-            tracked_callsign, scheduled_dep, cached_route = load_tracked_callsign()
+            tracked_callsign, scheduled_dep, cached_route, tracked_airborne = (
+                load_tracked_callsign()
+            )
             if tracked_callsign:
                 stats["tracked_callsign"] = tracked_callsign
 
@@ -1256,9 +1260,12 @@ class Overhead:
                 else:
                     # Departure window guard: don't search FR24 until 30 min before
                     # scheduled departure. Prevents matching an earlier same-day leg.
+                    # Skipped when the flight was already airborne at save time:
+                    # a reused flight number or wrong-leg schedule can put
+                    # scheduled_departure in the future and block polling forever.
                     # Concept from c0wsaysmoo/plane-tracker-rgb-pi.
                     _skip_poll = False
-                    if scheduled_dep and not self._tracked_was_live:
+                    if scheduled_dep and not self._tracked_was_live and not tracked_airborne:
                         mins_to_dep = (scheduled_dep - time()) / 60
                         if mins_to_dep > 30:
                             logger.info(

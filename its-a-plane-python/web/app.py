@@ -287,6 +287,12 @@ def tracked_set():
         payload = {"callsign": callsign, "set_ts": int(_time.time()) if callsign else 0}
         if cached_route:
             payload["cached_route"] = cached_route
+            # Flight already departed when saved: the overhead poller must
+            # skip the departure-window guard, or a wrong-leg schedule with a
+            # future departure time would block polling a flight that is in
+            # the air right now.
+            if cached_route.get("time_real_departure"):
+                payload["airborne"] = True
         if sched_dep:
             payload["scheduled_departure"] = sched_dep
         with open(TRACKED_FILE, "w", encoding="utf-8") as f:
