@@ -62,18 +62,20 @@ RUN mkdir -p /var/lib/plane-tracker/maps && \
 # Set environment variable for data directory
 ENV PLANE_TRACKER_DATA_DIR=/var/lib/plane-tracker
 
-# Expose web server port
-EXPOSE 6969
+# Cap glibc malloc arenas — without it per-thread arenas fragment the heap
+# into an unbounded RSS ratchet (the week-scale memory leak).
+ENV MALLOC_ARENA_MAX=2
 
-# Set environment variable for Flask to bind to correct port
-ENV FLASK_RUN_PORT=6969
+# Expose the web server port (the app binds ATC_RELAY_PORT, default 8080;
+# docker-compose maps the host port onto it)
+EXPOSE 8080
 
 # Set working directory to app location
 WORKDIR /app/its-a-plane-python
 
-# Health check to verify the web server is responding
+# Health check to verify the web server is responding (same port the app binds)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD curl -f http://localhost:6969/ || exit 1
+    CMD curl -f "http://localhost:${ATC_RELAY_PORT:-8080}/" || exit 1
 
-# Run the web server on port 6969 (override default 8080)
-CMD ["python3", "-c", "from web.app import app; app.run(host='0.0.0.0', port=6969, debug=False)"]
+# Run the web server on the configured port (ATC_RELAY_PORT, default 8080)
+CMD ["python3", "-c", "from web.app import app; import config as cfg; app.run(host='0.0.0.0', port=getattr(cfg, 'ATC_RELAY_PORT', 8080), debug=False)"]

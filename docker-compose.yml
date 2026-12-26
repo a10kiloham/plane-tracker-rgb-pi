@@ -10,9 +10,11 @@ services:
     env_file:
       - .env
     
-    # Expose port 6969 for reverse proxy
+    # Host port 80 -> container web port (the app binds ATC_RELAY_PORT,
+    # default 8080). Override either side via .env: WEB_HOST_PORT and/or
+    # ATC_RELAY_PORT (keep the right side equal to ATC_RELAY_PORT).
     ports:
-      - "6969:6969"
+      - "${WEB_HOST_PORT:-80}:${ATC_RELAY_PORT:-8080}"
     
     # Persistent data storage
     volumes:
