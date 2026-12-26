@@ -6,8 +6,13 @@ from setup import frames
 from rgbmatrix import graphics
 
 # Setup
-FLIGHT_NO_DISTANCE_FROM_TOP = 24
-FLIGHT_NO_TEXT_HEIGHT = 8  # based on font size
+# Baseline 23 / height 7: paired with planedetails' PLANE_TEXT_HEIGHT = 7.
+# At baseline 24 the flight line's descenders sat on the row that
+# planedetails must clear for its full font ascent (5x8.bdf ascent is 7),
+# so tall glyphs left a one-pixel streak. Change these four constants
+# (here + DATA_INDEX_POSITION + PLANE_TEXT_HEIGHT) together only.
+FLIGHT_NO_DISTANCE_FROM_TOP = 23
+FLIGHT_NO_TEXT_HEIGHT = 7  # based on font size
 FLIGHT_NO_FONT = fonts.small
 FLIGHT_NO_CLIP_FONT = textclip.small  # same 5x8.bdf, for boundary clipping
 
@@ -15,7 +20,7 @@ FLIGHT_NUMBER_ALPHA_COLOUR = colours.LIGHT_PURPLE
 FLIGHT_NUMBER_NUMERIC_COLOUR = colours.LIGHT_ORANGE
 LIVERY_COLOUR = colours.GREY
 
-DATA_INDEX_POSITION = (52, 24)
+DATA_INDEX_POSITION = (52, 23)
 DATA_INDEX_TEXT_HEIGHT = 7
 DATA_INDEX_FONT = fonts.extrasmall
 DATA_INDEX_CLIP_FONT = textclip.extrasmall  # width measurement only
@@ -117,19 +122,19 @@ class FlightDetailsScene(object):
         owner_icao = self._data[self._data_index]["owner_icao"]
 
         if callsign and callsign != "N/A":
-            # Remove icao from flight number to get numeric part
-            if owner_icao and callsign.startswith(owner_icao):
+            iata_flight = self._data[self._data_index].get("flight_number", "")
+            airline = self._data[self._data_index].get("airline", "")
+
+            if iata_flight:
+                # Prefer the IATA flight number (e.g. "BA123")
+                flight_no = iata_flight
+            elif owner_icao and callsign.startswith(owner_icao) and airline:
+                # Strip the ICAO prefix only when the airline name replaces
+                # it — otherwise "UAL123" would display as a bare "123".
                 flight_no = callsign[len(owner_icao):]
             else:
                 flight_no = callsign
 
-            # Use IATA flight number if available (e.g., "BA123")
-            iata_flight = self._data[self._data_index].get("flight_number", "")
-            if iata_flight:
-                flight_no = iata_flight
-
-            # Prepend airline name if available
-            airline = self._data[self._data_index].get("airline", "")
             main_text = f"{airline} {flight_no}" if airline else flight_no
 
             # Colour split: the airline name and the 2-char IATA designator

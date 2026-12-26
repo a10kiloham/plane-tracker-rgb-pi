@@ -104,8 +104,15 @@ class TrackedRouteScene(object):
             tracked.get("time_scheduled_departure"),
             is_arrival=False,
         )
+        # An ETA earlier than the actual departure is stale API data (a
+        # previous leg) — discard it rather than colouring the destination
+        # as on-time/early. Concept from c0wsaysmoo/plane-tracker-rgb-pi.
+        est_arr = tracked.get("time_estimated_arrival")
+        real_dep = tracked.get("time_real_departure")
+        if est_arr and real_dep and est_arr < real_dep:
+            est_arr = None
         destination_colour = _delay_colour(
-            tracked.get("time_estimated_arrival"),
+            est_arr,
             tracked.get("time_scheduled_arrival"),
             is_arrival=True,
         )

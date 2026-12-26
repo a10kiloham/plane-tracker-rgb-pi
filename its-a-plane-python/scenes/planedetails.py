@@ -7,7 +7,9 @@ from config import DISTANCE_UNITS
 PLANE_COLOUR = colours.LIGHT_MID_BLUE
 PLANE_DISTANCE_COLOUR = colours.LIGHT_PINK
 PLANE_DISTANCE_FROM_TOP = 31
-PLANE_TEXT_HEIGHT = 6
+# Must cover the full font ascent (5x8.bdf FONT_ASCENT = 7); 6 left the
+# glyph top row uncleared, leaving a one-pixel streak above the plane line.
+PLANE_TEXT_HEIGHT = 7
 PLANE_FONT = fonts.small
 
 class PlaneDetailsScene(object):
