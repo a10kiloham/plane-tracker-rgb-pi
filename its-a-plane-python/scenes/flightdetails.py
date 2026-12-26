@@ -132,12 +132,20 @@ class FlightDetailsScene(object):
             airline = self._data[self._data_index].get("airline", "")
             main_text = f"{airline} {flight_no}" if airline else flight_no
 
-            for ch in main_text:
-                colour = (
-                    FLIGHT_NUMBER_NUMERIC_COLOUR
-                    if ch.isnumeric()
-                    else FLIGHT_NUMBER_ALPHA_COLOUR
-                )
+            # Colour split: the airline name and the 2-char IATA designator
+            # are alpha-coloured even when they contain digits ("S7 Airlines",
+            # the "6" in B61234); only the trailing flight digits go numeric.
+            designator_len = 2 if iata_flight and len(iata_flight) > 2 else 0
+            alpha_len = (len(airline) + 1 if airline else 0) + designator_len
+            for i, ch in enumerate(main_text):
+                if i < alpha_len:
+                    colour = FLIGHT_NUMBER_ALPHA_COLOUR
+                else:
+                    colour = (
+                        FLIGHT_NUMBER_NUMERIC_COLOUR
+                        if ch.isnumeric()
+                        else FLIGHT_NUMBER_ALPHA_COLOUR
+                    )
                 chars.append((ch, colour))
 
             # Append livery note if present and short enough (in grey)
