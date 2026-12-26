@@ -228,4 +228,16 @@ def maps(filename):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080, debug=False)
+    # Web port is configurable: WEB_PORT in the environment (default 8080).
+    # WEB_PORT=80 gives a clean http://<pi>/ URL; the systemd unit runs as
+    # root so binding a port below 1024 works. If the bind fails anyway,
+    # log an actionable error and fall back to 8080 so the UI stays up.
+    _port = int(os.environ.get("WEB_PORT", "8080"))
+    try:
+        app.run(host="0.0.0.0", port=_port, debug=False)
+    except PermissionError:
+        import logging
+        logging.error(
+            "No permission to bind port %s (ports <1024 need root or "
+            "CAP_NET_BIND_SERVICE); falling back to 8080.", _port)
+        app.run(host="0.0.0.0", port=8080, debug=False)

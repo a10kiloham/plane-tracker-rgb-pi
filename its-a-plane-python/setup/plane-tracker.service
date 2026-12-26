@@ -9,6 +9,10 @@ Type=simple
 EnvironmentFile=/etc/plane-tracker.env
 WorkingDirectory=__REPO_DIR__/its-a-plane-python
 Environment=PLANE_TRACKER_DATA_DIR=/var/lib/plane-tracker
+# Cap glibc malloc arenas: the poll loop starts a fresh thread per cycle and
+# per-thread arenas fragment the heap into a slow unbounded RSS ratchet
+# (~1.2MB/h measured) that ends in SD-card swap and API timeouts after a week.
+Environment=MALLOC_ARENA_MAX=2
 
 # Ensure writable data directory exists
 ExecStartPre=/bin/bash -c "mkdir -p /var/lib/plane-tracker/maps"
