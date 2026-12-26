@@ -26,13 +26,18 @@ class TTLCache:
         hit = cache.get("key")  # returns value or None if expired
     """
 
-    def __init__(self, default_ttl: float = 3600.0):
+    def __init__(self, default_ttl: float = 3600.0, max_size: Optional[int] = None):
         """
         :param default_ttl: Default time-to-live in seconds for cached entries.
+        :param max_size: Optional hard cap on entries. Expired entries are only
+            reaped on read, so without a cap a cache keyed by ever-new keys
+            (e.g. flight_id) grows without bound. Port of the upstream
+            c0wsaysmoo fix, plus soonest-expiry eviction as a hard bound.
         """
         self._store: dict[str, tuple[Any, float]] = {}  # key -> (value, expiry_ts)
         self._lock = threading.Lock()
         self._default_ttl = default_ttl
+        self._max_size = max_size
 
     @property
     def default_ttl(self) -> float:
@@ -63,6 +68,15 @@ class TTLCache:
         ttl = ttl if ttl is not None else self._default_ttl
         with self._lock:
             self._store[key] = (value, time.time() + ttl)
+            if self._max_size and len(self._store) > self._max_size:
+                # Sweep expired entries first; if still over, drop the
+                # entries closest to expiry until within bounds.
+                now = time.time()
+                for k in [k for k, (_, exp) in self._store.items() if now > exp]:
+                    del self._store[k]
+                while len(self._store) > self._max_size:
+                    oldest = min(self._store, key=lambda k: self._store[k][1])
+                    del self._store[oldest]
 
     def has(self, key: str) -> bool:
         """Check if a key exists and is not expired."""
@@ -109,10 +123,16 @@ class FR24Cache:
     FEED_TTL = 90.0  # 90 seconds for live feed polling
     FLIGHT_DETAIL_TTL = 1800.0  # 30 minutes for individual flight details
     FEED_POLL_INTERVAL = 90.0  # Minimum 90 seconds between feed polls
+    # Size caps: detail entries are keyed by flight_id (ever-new keys, each
+    # holding up to 200 trail points) so they MUST be bounded or RSS ratchets.
+    FEED_MAX = 20
+    FLIGHT_DETAIL_MAX = 200
 
     def __init__(self):
-        self._feed_cache = TTLCache(default_ttl=self.FEED_TTL)
-        self._detail_cache = TTLCache(default_ttl=self.FLIGHT_DETAIL_TTL)
+        self._feed_cache = TTLCache(default_ttl=self.FEED_TTL, max_size=self.FEED_MAX)
+        self._detail_cache = TTLCache(
+            default_ttl=self.FLIGHT_DETAIL_TTL, max_size=self.FLIGHT_DETAIL_MAX
+        )
         # Per-key rate limiting: tracks last poll time per cache key
         self._per_key_last_poll: dict[str, float] = {}
         self._per_key_lock = threading.Lock()
