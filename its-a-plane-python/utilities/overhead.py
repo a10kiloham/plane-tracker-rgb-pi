@@ -546,7 +546,24 @@ class Overhead:
         logger.info("\n".join(lines))
 
     def grab_data(self):
-        Thread(target=self._grab, daemon=True).start()
+        # Guard against thread pile-up: if a poll cycle outlives the poll
+        # interval (slow network), spawning another _grab on top of it stacks
+        # threads and their per-thread malloc arenas until OOM. _grab already
+        # clears _processing in its finally block; this is the missing other
+        # half of that handshake.
+        with self._lock:
+            if self._processing:
+                logger.debug("grab_data: previous _grab still running, skipping")
+                return
+            self._processing = True
+        try:
+            Thread(target=self._grab, daemon=True).start()
+        except RuntimeError as e:
+            # Thread creation can fail under resource exhaustion; if we leave
+            # _processing set, polling would deadlock forever.
+            logger.error(f"grab_data: could not start _grab thread: {e}")
+            with self._lock:
+                self._processing = False
 
     def safe_get(self, d, *keys, default=None):
         for key in keys:
