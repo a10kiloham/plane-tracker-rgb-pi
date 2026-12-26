@@ -180,8 +180,12 @@ ATC_RELAY_PORT = _int("ATC_RELAY_PORT", 8080)
 
 # --- Logging & notifications ---
 EMAIL = _get("EMAIL", "")
-EMAIL_SENDER = _get("EMAIL_SENDER", "flight.tracker.alerts2025@gmail.com")
+EMAIL_SENDER = _get("EMAIL_SENDER", "")
 EMAIL_PASSWORD = _get("EMAIL_PASSWORD", "")
+# Upload closest/farthest maps to the upstream author's public server
+# (c0wsaysmoo.ddnsgeek.com) so email alerts can link to them. The map pins
+# the exact home location, so this is OFF unless explicitly enabled.
+MAP_UPLOAD_ENABLED = _bool(_get("MAP_UPLOAD_ENABLED", "False"))
 MAX_FARTHEST = _int("MAX_FARTHEST", 3)
 MAX_CLOSEST = _int("MAX_CLOSEST", 3)
 # Days of daily flight-counter history to keep (flight_counter.json)

@@ -20,6 +20,8 @@ from time import time
 
 import requests
 
+from utilities.logscrub import scrub
+
 logger = logging.getLogger(__name__)
 
 _API_BASE = "https://airlabs.co/api/v9"
@@ -142,7 +144,7 @@ def get_flight_schedule(callsign):
         _cache[callsign] = (None, time())
         return None
     except Exception as e:
-        logger.warning(f"AirLabs: Error looking up {callsign}: {e}")
+        logger.warning(f"AirLabs: Error looking up {callsign}: {scrub(e)}")
 
 
 def get_flight_legs(callsign):
@@ -199,7 +201,7 @@ def get_flight_legs(callsign):
             _cache[callsign] = (_build_result(upcoming[0], callsign), time())
         return legs
     except Exception as e:
-        logger.warning(f"AirLabs: Error in get_flight_legs: {e}")
+        logger.warning(f"AirLabs: Error in get_flight_legs: {scrub(e)}")
         # Fall back to single-leg from get_flight_schedule
         result = get_flight_schedule(callsign)
         return [result] if result else []

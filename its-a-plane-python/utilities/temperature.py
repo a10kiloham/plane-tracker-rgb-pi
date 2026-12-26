@@ -13,6 +13,7 @@ import threading
 from requests import Session
 from requests.adapters import HTTPAdapter
 from requests.exceptions import RequestException
+from utilities.logscrub import scrub
 from urllib3.util.retry import Retry
 
 # Attempt to load config data
@@ -253,7 +254,7 @@ def grab_temperature_and_humidity():
             )
         else:
             logger.error(
-                f"[{timestamp}] Temperature request failed: {e}"
+                f"[{timestamp}] Temperature request failed: {scrub(e)}"
             )
 
         return _cached_temp if _cached_temp else (None, None)
@@ -357,7 +358,7 @@ def grab_forecast(tag="unknown"):
             )
         else:
             logger.error(
-                f"[{timestamp}] [Forecast:{tag}] API request failed: {e}"
+                f"[{timestamp}] [Forecast:{tag}] API request failed: {scrub(e)}"
             )
         return _cached_forecast if _cached_forecast else []
 

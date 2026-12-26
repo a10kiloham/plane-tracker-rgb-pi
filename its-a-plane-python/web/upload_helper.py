@@ -21,7 +21,18 @@ def upload_map_to_server(local_path: str) -> str:
     """
     Upload a map file to Pi B using a dynamically obtained token.
     Returns the public URL (or empty string on failure).
+
+    Gated on MAP_UPLOAD_ENABLED (default OFF): the map pins the exact home
+    location and this server belongs to the upstream project author, so
+    nothing leaves the machine unless the user explicitly opted in.
     """
+    try:
+        from config import MAP_UPLOAD_ENABLED
+    except Exception:
+        MAP_UPLOAD_ENABLED = False
+    if not MAP_UPLOAD_ENABLED:
+        return ""
+
     if not os.path.isfile(local_path):
         print(f"⚠️ File not found: {local_path}")
         return ""

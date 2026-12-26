@@ -27,7 +27,7 @@ def _send(subject: str, body: str, attachment_path: Optional[str] = None):
     try:
         from config import EMAIL_SENDER as sender, EMAIL_PASSWORD as password
     except (ImportError, ModuleNotFoundError):
-        sender = os.environ.get("EMAIL_SENDER", "flight.tracker.alerts2025@gmail.com")
+        sender = os.environ.get("EMAIL_SENDER", "")
         password = os.environ.get("EMAIL_PASSWORD", "")
     receiver = EMAIL
 

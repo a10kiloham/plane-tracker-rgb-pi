@@ -148,9 +148,13 @@ SETTINGS = [
     dict(key="EMAIL", group="Notifications", label="Alert email to", type="str",
          default="", help="Blank disables email alerts."),
     dict(key="EMAIL_SENDER", group="Notifications", label="Sender Gmail address",
-         type="str", default="flight.tracker.alerts2025@gmail.com", help=""),
+         type="str", default="", help=""),
     dict(key="EMAIL_PASSWORD", group="Notifications", label="Sender app password",
          type="secret", default="", help="Gmail app password for the sender account."),
+    dict(key="MAP_UPLOAD_ENABLED", group="Notifications", label="Upload alert maps",
+         type="bool", default="False",
+         help="Upload closest/farthest maps (which pin your home location) to the "
+              "upstream author's public server so email alerts can link to them."),
 
     # --- Advanced ---
     dict(key="BONNET_TYPE", group="Advanced", label="Bonnet type", type="choice",
