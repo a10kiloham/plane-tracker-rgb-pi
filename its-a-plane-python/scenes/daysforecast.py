@@ -2,13 +2,19 @@ from datetime import datetime
 from PIL import Image
 
 from utilities.animator import Animator
+from utilities import connectivity
 from setup import colours, fonts, frames, screen
-from utilities.temperature import grab_forecast
+from utilities.temperature import grab_forecast, forecast_age_seconds
 from config import NIGHT_START, NIGHT_END
 from rgbmatrix import graphics
 
 # Setup
 DAY_COLOUR = colours.LIGHT_PINK
+# Stale forecast (offline, or no successful fetch for hours): day names go
+# grey so "fewer days than usual" reads as "this data is old", not weather.
+STALE_DAY_COLOUR = colours.LIGHT_DARK_GREY
+STALE_AFTER_SECS = 3 * 3600   # fetches are hourly; 3h means they're failing
+OFFLINE_GRACE_SECS = 300
 MIN_T_COLOUR = colours.LIGHT_MID_BLUE
 MAX_T_COLOUR = colours.LIGHT_DARK_ORANGE
 TEXT_FONT = fonts.extrasmall
@@ -28,6 +34,16 @@ class DaysForecastScene(object):
         self._redraw_forecast = True
         self._last_hour = None
         self._cached_forecast = None
+
+    @staticmethod
+    def _forecast_is_stale():
+        """True when the forecast on screen can no longer be trusted: the
+        internet has been down for a while, or no fetch has succeeded for
+        hours and we're rendering an ageing cache."""
+        if connectivity.offline_seconds() > OFFLINE_GRACE_SECS:
+            return True
+        age = forecast_age_seconds()
+        return age is None or age > STALE_AFTER_SECS
 
     @Animator.KeyFrame.add(frames.PER_SECOND * 1)
     def day(self, count):
@@ -55,6 +71,13 @@ class DaysForecastScene(object):
                 self.draw_square(0, 12, 64, 32, colours.BLACK)
                 self._redraw_forecast = True
             return
+
+        # A change in stale/fresh state forces a redraw so the grey/pink day
+        # names track reality without waiting for the next hourly refresh.
+        stale = self._forecast_is_stale()
+        if stale != getattr(self, "_last_stale_state", None):
+            self._last_stale_state = stale
+            self._redraw_forecast = True
 
         current_hour = datetime.now().hour
 
@@ -133,7 +156,8 @@ class DaysForecastScene(object):
                 day_x = offset + (space_width - 12) // 2 + 1
 
                 # --- Draw to Matrix ---
-                graphics.DrawText(self.canvas, TEXT_FONT, day_x, DAY_POSITION, DAY_COLOUR, day_name)
+                day_colour = STALE_DAY_COLOUR if stale else DAY_COLOUR
+                graphics.DrawText(self.canvas, TEXT_FONT, day_x, DAY_POSITION, day_colour, day_name)
 
                 try:
                     image = Image.open(f"icons/{icon}.png")

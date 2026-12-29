@@ -273,6 +273,15 @@ if _startup_fc and (time.time() - _startup_fc_ts) < _FORECAST_CACHE_TTL * 2:
     logger.info(f"Loaded cached forecast from file ({len(_startup_fc)} intervals)")
 
 
+def forecast_age_seconds():
+    """Seconds since the last SUCCESSFUL forecast fetch (the startup file
+    cache counts), or None when no forecast has ever been fetched. Lets the
+    renderer tell fresh data from a stale cache it is limping along on."""
+    if not _cached_forecast or not _cached_forecast_ts:
+        return None
+    return time.time() - _cached_forecast_ts
+
+
 def grab_forecast(tag="unknown"):
     """
     Fetch daily forecast data.

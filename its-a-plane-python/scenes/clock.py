@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from utilities.temperature import grab_forecast
 from utilities.timesync import is_time_synchronized
+from utilities import connectivity
 from utilities.animator import Animator
 from setup import colours, fonts, frames
 from rgbmatrix import graphics
@@ -12,6 +13,10 @@ CLOCK_FONT = fonts.large_bold
 CLOCK_POSITION = (0, 11)
 DAY_COLOUR = colours.LIGHT_ORANGE
 NIGHT_COLOUR = colours.LIGHT_BLUE
+# Gentle offline reminder: a 2x2 orange dot in the top-left corner once the
+# internet has been down this long (short blips stay invisible).
+OFFLINE_GRACE_SECS = 300
+OFFLINE_DOT_COLOUR = colours.ORANGE
 
 class ClockScene(object):
     def __init__(self):
@@ -102,3 +107,16 @@ class ClockScene(object):
         )
 
         self._redraw_time = False
+
+        # Offline reminder dot — drawn every tick (4 pixels, cheap) so it
+        # appears within a minute of the probe noticing and clears itself
+        # when connectivity returns. The glyphs start at y=2, so the top
+        # two rows are ours to use.
+        dot = (
+            OFFLINE_DOT_COLOUR
+            if connectivity.offline_seconds() > OFFLINE_GRACE_SECS
+            else colours.BLACK
+        )
+        for px in (0, 1):
+            for py in (0, 1):
+                self.canvas.SetPixel(px, py, dot.red, dot.green, dot.blue)
